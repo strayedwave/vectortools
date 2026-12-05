@@ -1,0 +1,31 @@
+{
+  "name": "copyright-generator",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "CD Copyright generator, Bauhaus pattern and Colors tools as a static web page.",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "check": "tsc --noEmit",
+    "test": "vitest run",
+    "pages": "node scripts/publish_pages.mjs"
+  },
+  "dependencies": {
+    "@solidjs/web": "2.0.3",
+    "fontkit": "2.0.4",
+    "solid-js": "2.0.3",
+    "three": "0.170.0"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.23.3",
+    "@solidjs/babel-plugin": "2.0.2",
+    "@solidjs/vite-plugin": "3.0.1",
+    "@types/node": "^24.0.0",
+    "typescript": "~5.8.3",
+    "vite": "^8.0.0",
+    "vitest": "^5.1.1"
+  },
+  "packageManager": "pnpm@12.18.0"
+}

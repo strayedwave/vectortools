@@ -1,0 +1,1203 @@
+/* アプリ固有のスタイル。見た目は Tsumiki（vendor/tsumiki）のトークンと部品CSSに任せ、
+   ここには画面の配置と、Tsumiki にないもの（プレビュー・SVGガイド・入力欄・色の選択）だけを置く。
+
+   - アプリのテーマは Tsumiki のダークテーマ（<html> に data-theme を付けない）。
+   - 制作物プレビューの「白背景／黒背景」（.preview-surface[data-mode]）は、アプリのテーマとは別物。
+   - エリアの区切り線は Tsumiki の AppShell（--divider）が1本ずつ引く。UIの太さは Tsumiki の既定（400）。 */
+
+:root {
+  --font-ui: "Geist", "Noto Sans JP", system-ui, sans-serif;
+  --font-family: var(--font-ui);
+  /* ボタンは、移行前の Tsumiki と同じ高さ */
+  --button-height: 44px;
+  --panel-width: clamp(380px, 28vw, 460px);
+  --guide: #ff6b70;
+  --ink: var(--text);
+}
+.tk-text-field,
+.tk-search-field,
+.tk-text-area {
+  border-radius: 0;
+}
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+body {
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+}
+b,
+strong,
+h1,
+h2,
+h3 {
+  font-weight: 400;
+}
+/* 数字は等幅（桁の幅をそろえる）にして、値が変わっても文字が揺れないようにする。
+   HEX など英数字が混じる文字は、等幅フォントで表示する */
+body {
+  font-variant-numeric: tabular-nums;
+}
+.mono {
+  font-family: var(--font-family-mono);
+  letter-spacing: 0;
+}
+/* 入力欄以外では、文字の選択も要素のドラッグもできないようにする */
+body {
+  -webkit-user-select: none;
+  user-select: none;
+}
+input,
+textarea,
+select,
+[contenteditable="true"] {
+  -webkit-user-select: text;
+  user-select: text;
+}
+img,
+svg,
+a,
+button {
+  -webkit-user-drag: none;
+}
+/* ダイアログの面は縁の線を持たない（塗りとぼかしで区別する） */
+.tk-modal {
+  --glass-rim: transparent;
+}
+
+/* ------------------------------------------------ 配置: 設定パネル | プレビュー */
+.tool {
+  display: grid;
+  grid-template-columns: var(--panel-width) minmax(0, 1fr);
+  height: 100dvh;
+}
+
+.object-study-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.object-study-stage canvas {
+  display: block;
+  touch-action: none;
+  cursor: grab;
+}
+
+.object-study-stage canvas:active {
+  cursor: grabbing;
+}
+/* サイドバーの右端に、プレビューとの境の縦線 */
+.tool-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-inline-end: 1px solid var(--divider);
+}
+.tool-panel > .tool-shell {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+}
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-control);
+  background: var(--text);
+  color: var(--bg);
+}
+/* ツール選択は、タイトルバー（VectorTools のセル）の右側いっぱいに置く */
+.tk-titlebar-title {
+  flex: none;
+}
+.tk-titlebar > .tk-window-controls {
+  flex: 1;
+  align-self: stretch;
+  margin-left: 0;
+}
+.tk-window-controls > .tool-switcher {
+  flex: 1;
+}
+.tool-switcher select {
+  height: 100%;
+  font-size: var(--font-body);
+  text-align: end;
+}
+/* 固定セル: スクロールしない行（ツール選択の直下） */
+.tool-fixed {
+  flex: none;
+  background: var(--card-fill);
+}
+/* スクロールの続きを示すフェード（背景色から透明へ。クリックを妨げない）。
+   AppShell の本体の外枠（.tk-app-main）に重ねる */
+.tool-panel .tk-app-main::after {
+  content: "";
+  position: absolute;
+  inset: auto var(--space-4) 0 0;
+  height: 40px;
+  background: linear-gradient(to top, var(--bg), transparent);
+  opacity: 0;
+  transition: opacity 150ms ease;
+  pointer-events: none;
+}
+.tool-panel .tk-app-main[data-more]::after {
+  opacity: 1;
+}
+.tool-panel[aria-busy="true"] .tk-app-body {
+  cursor: progress;
+}
+
+/* ------------------------------------------------ セクションと行
+   高さの単位は1セル（--standard-row-height）。要素は隙間なく積み、境界に線（--divider）を引く。
+   入力欄は行いっぱいに広げ、余白で高さを作らない。 */
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  /* 見出しの高さは 1.35 セル */
+  min-height: calc(var(--standard-row-height) * 1.35);
+  margin: 0;
+  padding-inline: var(--gutter);
+  border-block-end: 1px solid var(--divider);
+  color: var(--muted);
+  font-size: var(--font-label);
+  /* 見出しだけは、指示により太字・中央揃え（UIの太さ400の例外） */
+  justify-content: center;
+  font-weight: 700;
+  text-align: center;
+}
+.section-toggle {
+  width: 100%;
+}
+/* 開閉の矢印は、見出しの文字のすぐ前に置く（文字の枠を伸ばさない） */
+.section-toggle .tk-disclosure-label {
+  flex: none;
+}
+.chevron {
+  display: grid;
+  color: var(--muted);
+  transition: transform 150ms ease;
+}
+.chevron[data-open] {
+  transform: rotate(90deg);
+}
+.section-body {
+  background: var(--card-fill);
+}
+/* 線は、見出しと入力欄の行だけに引く（ボタン・スイッチ・色見本などには引かない） */
+.section-body > * {
+  margin: 0;
+}
+.section-body > :has(:is(.tk-text-field, .select-box, .tk-text-area, .tk-search-field, .tk-number-slider)) {
+  border-bottom: 1px solid var(--divider);
+}
+/* 入力系の行の上にも線を引く。ただし、上の行が入力系（下線あり）のときは重ねない */
+.section-body > :not(:has(:is(.tk-text-field, .select-box, .tk-text-area, .tk-search-field, .tk-number-slider)))
+  + :has(:is(.tk-text-field, .select-box, .tk-text-area, .tk-search-field, .tk-number-slider)) {
+  border-top: 1px solid var(--divider);
+}
+/* SwatchRow は自前の上線を持つので、セクション直下では前の見出し・入力欄の線と重ならないよう外す */
+.section-body > .tk-swatch-row {
+  border-top: 0;
+}
+/* セクション最後の行の下線は引かない（次の見出しの上線と重なるため） */
+.section-body > :last-child {
+  border-bottom: 0;
+}
+.card-row {
+  display: flex;
+  align-items: center;
+  padding: 0;
+}
+/* ボタンは黒塗りの丸いボタン。ボタンを置くセルは、
+   上下を 8px ずつ空けて 1.5セル（スイッチ・セグメントの行と同じ高さ）にする */
+.card-row:has(> .tk-button) {
+  padding: var(--space-2) var(--gutter);
+}
+.tk-setting-row:has(> .tk-setting-control > .tk-button) {
+  padding-block: var(--space-2);
+}
+/* セグメントの行も、ボタン行・スイッチ行と同じ高さ（1.5セル）にする */
+.card-row:has(> .tk-segments),
+.tk-setting-row:has(.tk-segments) {
+  min-height: calc(var(--standard-row-height) * 1.5);
+  padding-block: 0;
+  padding-inline: var(--gutter);
+}
+/* スイッチの行も、ボタン行と同じ高さ（1.5セル）にする */
+.section-body > .tk-switch {
+  min-height: calc(var(--standard-row-height) * 1.5);
+}
+.card-row.two-columns {
+  display: block;
+}
+.card-row > .tk-setting-row:has(:is(.tk-text-field, .select-box, .tk-number-slider)) + .tk-setting-row:has(:is(.tk-text-field, .select-box, .tk-number-slider)),
+.tk-number-slider + .tk-number-slider {
+  border-top: 1px solid var(--divider);
+}
+/* 設定の行: 入力欄は行の高さいっぱいのマスにし、ラベルとの境に縦線を引く */
+.tk-setting-row {
+  grid-template-columns: 9em minmax(0, 1fr);
+  gap: 0;
+  padding-block: 0;
+  padding-inline-end: 0;
+}
+/* 選択欄の外枠（SelectBox）も、ほかの入力欄と同じく行の残りの幅を使う */
+.tk-setting-control > .select-box {
+  flex: 1;
+  min-width: 0;
+}
+.tk-setting-row > .tk-setting-control:has(> :is(.tk-text-field, .select-box, .tk-text-area, .tk-search-field, .tk-number-slider)) {
+  align-self: stretch;
+  align-items: stretch;
+  border-inline-start: 1px solid var(--divider);
+}
+/* 文字は折り返さず、1行に収める（入りきらないときだけ「…」） */
+.tk-setting-label,
+.tk-switch-text > span,
+.tk-button,
+.section-title,
+.color-card small,
+.preview-help span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.card-row > .select-box,
+.card-row > .tk-text-field,
+.card-row > .tk-text-area {
+  flex: 1;
+  width: 100%;
+}
+.card-row.button-row {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+.card-row > .tk-button,
+.button-row > .tk-button {
+  flex: 1;
+  width: 100%;
+}
+/* ボタンは丸く、カード面の上で見分けられるよう、黒より少し明るい塗りにする
+   （削除などの赤いボタンは Tsumiki の variant="danger"） */
+.tk-button {
+  border-radius: 999px;
+}
+.tk-button[data-variant="default"] {
+  background: color-mix(in srgb, var(--text) 28%, var(--bg));
+}
+.tk-button[data-variant="default"]:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--text) 38%, var(--bg));
+}
+.swatch-icon {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+}
+.tk-text-area {
+  height: calc(var(--standard-row-height) * 4);
+  padding: var(--space-2) var(--gutter);
+  resize: none;
+}
+/* フォーカスの枠は、セルの内側に収める（外へはみ出して、行の線とずれないように） */
+.tool-panel :is(select, input, textarea, .tk-search-field):focus-visible,
+.tool-panel .tk-search-field:focus-within {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+/* ドロップダウンの一覧: 標準セレクトを「カスタマイズ可能」にして、一覧の余白・揃え・選択色を整える。
+   矢印は Tsumiki の背景画像のものを使う（標準の矢印は隠す） */
+.tk-dropdown > select,
+.tk-dropdown > select::picker(select) {
+  appearance: base-select;
+}
+.tk-dropdown > select::picker-icon {
+  display: none;
+}
+/* 閉じているときの選択中の文字は、セルの縦中央に置く */
+.tk-dropdown > select {
+  display: flex;
+  align-items: center;
+}
+.tk-dropdown > select::picker(select) {
+  min-width: anchor-size(width);
+  margin-top: var(--space-1);
+  padding: var(--space-1);
+  border: 0;
+  background: var(--raised);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+}
+.tk-dropdown > select option {
+  display: flex;
+  align-items: center;
+  min-height: var(--standard-row-height);
+  padding: var(--space-2) var(--space-3);
+  background: transparent;
+  color: var(--text);
+  font-size: var(--font-body);
+  text-align: start;
+}
+.tk-dropdown > select option::checkmark {
+  display: none;
+}
+.tk-dropdown > select option:hover,
+.tk-dropdown > select option:focus-visible {
+  background: var(--surface-hover);
+}
+.tk-dropdown > select option:checked {
+  background: var(--surface);
+}
+.tk-dropdown > select option:disabled {
+  color: var(--muted);
+}
+/* タイトルバーのツール選択は右寄せ（一覧の項目は左揃えのまま） */
+.tool-switcher select {
+  justify-content: flex-end;
+}
+.card-row > :is(.tk-search-field, .tk-setting-row, .tk-segments) {
+  flex: 1;
+}
+.group-title {
+  padding-inline: var(--gutter);
+  color: var(--muted);
+  font-size: var(--font-label);
+}
+
+
+/* パレット・図形・色の選択（1セル＝正方形または1行の高さ） */
+.palette-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9em, 1fr));
+}
+.palette-color {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--standard-row-height);
+  padding-inline: var(--gutter);
+  font-size: var(--font-caption);
+}
+/* SwatchRow は外周の線を持たないので、左右と下に足す（上は直前の行の線） */
+.tk-swatch-row {
+  border: 1px solid var(--border);
+  border-block-start: 0;
+}
+/* 図形の選択（SwatchRow）: 図形のサムネイルは、セルの内側に余白を持たせて置く */
+.shape-row .tk-swatch > svg {
+  inset: 6px;
+  width: calc(100% - 12px);
+  height: calc(100% - 12px);
+}
+.card-row.group-row {
+  min-height: var(--standard-row-height);
+  padding: 0;
+}
+.color-trigger {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: var(--radius-control);
+}
+.color-trigger.is-large {
+  width: 100%;
+  height: 64px;
+}
+.color-trigger[aria-expanded="true"] {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.color-popover {
+  position: fixed;
+  z-index: 60;
+  display: grid;
+  gap: var(--space-3);
+  width: 252px;
+  padding: var(--space-4);
+  border-radius: var(--radius-control);
+  background: var(--raised);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6);
+}
+.wheel-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: calc(var(--standard-row-height) * 6);
+}
+/* 値の表示ブロック（スウォッチ・HEX・RGB・OKLCH）。上下に区切り線 */
+.color-details {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--space-3);
+  min-height: calc(var(--standard-row-height) * 2);
+  padding-inline-end: var(--gutter);
+  color: var(--muted);
+  font-size: var(--font-caption);
+}
+.color-details strong {
+  color: var(--text);
+  font-size: var(--font-body);
+}
+.color-details > span:not(.color-chip) {
+  grid-column: 2;
+}
+.color-chip {
+  grid-row: span 3;
+  align-self: stretch;
+  width: calc(var(--standard-row-height) * 2);
+}
+
+/* ------------------------------------------------ セル編集ドック（プレビューの下。VS Code のターミナル風）*/
+.preview-column {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.preview-column > .preview {
+  flex: 1;
+  min-height: 0;
+}
+/* ドロワーの上端に、プレビューとの境の横線 */
+.dock {
+  flex: none;
+  max-height: 50%;
+  border-top: 1px solid var(--divider);
+  overflow: auto;
+  scrollbar-width: thin;
+}
+/* 3グループ（図形・色・変形）を、上端をそろえて横に並べる。狭いときは折り返す */
+/* ドロワーの内容は、最大幅（--dock-max）を決めて中央に寄せる。区切り線とカード面は全幅のまま。
+   1行目に選択中のセル、2行目に3グループ（左）と「編集を戻す」（右・グループの見出しと上端をそろえる） */
+.dock-body {
+  --dock-pad: 24px;
+  --dock-max: 1120px;
+}
+.dock-inner {
+  width: 100%;
+  max-width: var(--dock-max);
+  margin-inline: auto;
+}
+.dock-info {
+  border-bottom: 1px solid var(--divider);
+  color: var(--muted);
+  font-size: var(--font-caption);
+}
+.dock-info > .dock-inner {
+  display: flex;
+  align-items: center;
+  min-height: var(--standard-row-height);
+  padding-inline: var(--dock-pad);
+}
+.dock-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.dock-reset {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: start;
+  margin: var(--dock-pad) var(--dock-pad) 0 0;
+}.dock-grid {
+  grid-column: 1;
+  grid-row: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-3) 28px;
+  /* グループが入る領域は、上下左右にゆとり（24px）を持たせる */
+  padding: var(--dock-pad);
+}
+.dock-group {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.dock-group .group-title {
+  padding-inline: 0;
+}
+.dock-field {
+  display: grid;
+  grid-template-columns: 2.5em auto;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--muted);
+  font-size: var(--font-caption);
+}
+.dock-colors .tk-swatch-row {
+  width: 160px;
+}
+.dock-transform {
+  width: 200px;
+}
+/* 図形の一覧は、8列×2行・1セル48px */
+.dock-shapes {
+  width: min(384px, 100%);
+}
+.dock-shapes .shape-row .tk-swatch > svg {
+  inset: 6px;
+  width: calc(100% - 12px);
+  height: calc(100% - 12px);
+}
+/* 選択の有無でドックの高さが変わらないようにする（ターミナルと同じく固定の高さ） */
+.dock-body {
+  min-height: 160px;
+  background: var(--card-fill);
+}
+
+/* ------------------------------------------------ プレビュー */
+.preview {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+}
+.preview-surface {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  /* 制作物の背景。アプリのテーマとは別に「白背景／黒背景」を切り替える。
+     市松模様は、透明部分を確認するためのもの */
+  background: repeating-conic-gradient(var(--checker-b) 0 25%, var(--checker-a) 0 50%) 0 0 / 20px 20px;
+}
+.preview-surface[data-mode="light"] {
+  --checker-a: #fff;
+  --checker-b: #ececec;
+  --guide-line: rgba(0, 0, 0, 0.45);
+  --jewel-fill: #f6f6f6;
+  --jewel-obi: #e2e2e2;
+  --guide: #e5484d;
+}
+.preview-surface[data-mode="dark"] {
+  --checker-a: #1c1c1c;
+  --checker-b: #262626;
+  --guide-line: rgba(255, 255, 255, 0.5);
+  --jewel-fill: #161616;
+  --jewel-obi: #2a2a2a;
+}
+.preview-canvas {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  touch-action: none;
+}
+.preview-canvas[data-panning] {
+  cursor: grabbing;
+}
+.preview-svg {
+  width: 100%;
+  height: 100%;
+  user-select: none;
+}
+.preview-overlays {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.preview-controls,
+.preview-help,
+.preview-caption {
+  position: absolute;
+  background: var(--raised);
+  color: var(--text);
+}
+.preview-controls {
+  inset: var(--space-2) auto auto var(--space-2);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-4);
+  max-width: calc(100% - var(--space-4));
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-control);
+  pointer-events: auto;
+}
+.control-group,
+.zoom-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.control-label {
+  color: var(--muted);
+  font-size: var(--font-caption);
+}
+.preview-controls .tk-switch {
+  min-height: 32px;
+}
+.zoom-controls output,
+.radius-output {
+  min-width: 3.5em;
+  font-size: var(--font-label);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.preview-help {
+  inset: auto auto var(--space-2) var(--space-2);
+  display: grid;
+  gap: 2px;
+  max-width: calc(100% - var(--space-4));
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-control);
+  color: var(--muted);
+  font-size: var(--font-caption);
+  pointer-events: auto;
+  user-select: none;
+  transition: opacity 200ms ease;
+}
+.preview-help:empty {
+  display: none;
+}
+.preview-help:hover {
+  opacity: 0;
+}
+.preview-caption {
+  inset: auto var(--space-2) var(--space-2) auto;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-control);
+  color: var(--muted);
+  font-size: var(--font-caption);
+  pointer-events: none;
+}
+
+/* プレビューの SVG ガイド */
+.jewel-guide .jewel-fill {
+  fill: var(--jewel-fill);
+  stroke: var(--guide-line);
+  vector-effect: non-scaling-stroke;
+}
+.jewel-guide .jewel-obi {
+  fill: var(--jewel-obi);
+}
+.cd-logo-guide {
+  cursor: move;
+  pointer-events: all;
+}
+.cd-logo-guide rect,
+.text-drag-placeholder {
+  fill: color-mix(in srgb, var(--guide) 14%, transparent);
+  stroke: var(--guide);
+  stroke-dasharray: 4 3;
+  vector-effect: non-scaling-stroke;
+}
+.text-drag-placeholder,
+.measure-overlay {
+  pointer-events: none;
+}
+.disc-guide circle {
+  fill: none;
+  stroke: var(--guide-line);
+}
+.disc-guide .disc-area {
+  fill: var(--jewel-fill);
+  pointer-events: none;
+}
+.drag-hit {
+  fill: transparent;
+  cursor: move;
+}
+.radius-control {
+  cursor: ew-resize;
+}
+.radius-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 16;
+  vector-effect: non-scaling-stroke;
+  pointer-events: stroke;
+}
+.measure-line {
+  fill: none;
+  stroke: var(--guide);
+  vector-effect: non-scaling-stroke;
+}
+.measure-label {
+  fill: var(--guide);
+  font-family: var(--font-ui);
+  font-size: 7px;
+  paint-order: stroke;
+  stroke: var(--checker-a);
+  stroke-width: 2px;
+  stroke-linejoin: round;
+}
+.cell-hit {
+  cursor: pointer;
+}
+.cell-hit:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.cell-indicator rect {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+.cell-indicator .outer {
+  stroke: #000;
+  stroke-width: 4;
+}
+.cell-indicator .inner {
+  stroke: #fff;
+  stroke-width: 2;
+}
+
+/* Colors のプレビュー */
+.colors-scroll {
+  display: flex;
+  flex: 1;
+  padding: var(--space-4);
+  overflow: auto;
+  scrollbar-width: thin;
+}
+/* カスタムルールの行: 追加した色ごとに「色相の差・明度の差・彩度の割合」を並べる */
+.custom-row {
+  display: grid;
+  grid-template-columns: 3.6em repeat(3, minmax(0, 1fr)) auto;
+  padding-inline: var(--gutter);
+  gap: var(--space-2);
+  align-items: center;
+}
+.custom-head {
+  min-height: var(--standard-row-height);
+  color: var(--muted);
+  font-size: var(--font-caption);
+}
+.custom-head > span:nth-child(n + 2) {
+  text-align: center;
+}
+.custom-index {
+  color: var(--muted);
+  font-size: var(--font-caption);
+}
+.custom-row .tk-text-field {
+  text-align: center;
+  padding-inline: var(--space-1);
+}
+
+/* Colors の主役: 大きなカラーサークル（Tsumiki の ColorWheel）。ステージの大きさ（--stage）を基準に、
+   色相環の太さ・マーカーの大きさを比例させる。関連色は色相の位置を線で結び、番号付きの丸で重ねる */
+.wheel-stage {
+  --stage: min(680px, calc(100dvh - 340px));
+  position: relative;
+  width: var(--stage);
+  flex: none;
+  /* 領域の縦横の中央に置く（領域が足りないときは、自動の余白が0になって上から並ぶ） */
+  margin: auto;
+}
+.wheel-stage .tk-color-wheel {
+  --hue-wheel-size: var(--stage);
+  --hue-ring-width: calc(var(--stage) * 0.1);
+  width: var(--stage);
+  margin: 0;
+}
+.wheel-lines,
+.wheel-markers {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+/* 隣り合う色どうしだけを線で結ぶ（一番外側の左右は結ばない） */
+.wheel-lines polyline {
+  fill: none;
+  stroke: #000;
+  stroke-width: 2px;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.wheel-lines polyline.halo {
+  stroke: #fff;
+  stroke-width: 5px;
+  opacity: 0.7;
+}
+.related-marker {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: calc(var(--stage) * 0.075);
+  height: calc(var(--stage) * 0.075);
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #fff, 0 0 0 3px #000;
+  color: #fff;
+  font-size: var(--font-body);
+  text-shadow: 0 0 3px #000, 0 0 3px #000;
+  transform: translate(-50%, -50%);
+  transition: left 160ms ease, top 160ms ease, background-color 160ms ease;
+}
+.related-marker[data-base] {
+  width: calc(var(--stage) * 0.095);
+  height: calc(var(--stage) * 0.095);
+}
+@media (prefers-reduced-motion: reduce) {
+  .related-marker {
+    transition: none;
+  }
+}
+@media (max-width: 900px) {
+  .wheel-stage {
+    --stage: min(92vw, 56dvh);
+  }
+}.colors-heading,
+.colors-note {
+  margin: var(--space-4) 0 var(--space-2);
+  color: var(--muted);
+  font-size: var(--font-label);
+}
+/* 色の一覧（ドロワー内）は、全幅を色の数で等分して水平に並べる（隙間なし） */
+.color-cards {
+  display: grid;
+  grid-template-columns: repeat(var(--count, 5), minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.color-card {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  padding: 0 var(--space-3) var(--space-3);
+  background: var(--card-fill);
+}
+.color-card + .color-card {
+  border-inline-start: 1px solid var(--divider);
+}
+.color-rank {
+  display: inline-grid;
+  place-items: center;
+  min-width: 28px;
+  height: 28px;
+  margin: var(--space-2);
+  padding-inline: var(--space-2);
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: var(--font-label);
+}
+.color-block {
+  height: 72px;
+  margin: 0 calc(var(--space-3) * -1) var(--space-1);
+}.color-details span,
+.color-card small {
+  white-space: pre;
+}
+.fig {
+  display: inline-block;
+  min-width: 3ch;
+  text-align: end;
+}
+.color-card small {
+  color: var(--muted);
+  font-size: var(--font-caption);
+}
+
+/* ------------------------------------------------ 狭い画面 */
+@media (max-width: 900px) {
+  body {
+    overflow: auto;
+  }
+  .tool {
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+  }
+  .tool-scroll {
+    overflow: visible;
+  }
+  .preview {
+    min-height: 70dvh;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .preview-help,
+  .chevron {
+    transition: none;
+  }
+}
+
+/* ------------------------------------------------ インタラクション（動き）
+   押したときは沈み、離すと戻る。状態の変化は短い遷移で伝える。動きを減らす設定では無効にする。 */
+.tk-button,
+.tk-icon-button,
+.tk-swatch,
+.tk-segments > button,
+.section-toggle {
+  transition: transform 120ms ease, background-color 150ms ease, color 150ms ease;
+}
+.tk-button:active:not(:disabled),
+.tk-icon-button:active:not(:disabled) {
+  transform: scale(0.95);
+}
+.tk-swatch:active:not(:disabled),
+.tk-segments > button:active {
+  transform: scale(0.96);
+}
+.color-card {
+  transition: background-color 150ms ease, transform 150ms ease;
+}
+/* 選択中のセルの枠は、選んだセルへ滑って移る */
+.cell-indicator {
+  transition: transform 160ms cubic-bezier(0.2, 0, 0, 1);
+}
+/* ステータスの文言が変わったときの出現（ToolShell の ActionBar が再生する） */
+@keyframes status-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-button,
+  .icon-button,
+  .swatch,
+  .segments button,
+  .section-toggle,
+  .color-card,
+  .cell-indicator {
+    transition: none;
+  }
+  .ui-button:active:not(:disabled),
+  .icon-button:active:not(:disabled),
+  .swatch:active:not(:disabled),
+  .segments button:active {
+    transform: none;
+  }
+}
+
+/* ------------------------------------------------ Blur */
+.blur-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.image-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--standard-row-height);
+  padding-inline: var(--gutter);
+  color: var(--muted);
+  font-size: var(--font-label);
+}
+.image-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.blur-empty {
+  margin: auto;
+  padding: var(--space-4) var(--space-5, 24px);
+  background: var(--raised);
+  border-radius: var(--radius-control);
+  color: var(--muted);
+  text-align: center;
+  user-select: none;
+}
+.blur-empty p {
+  margin: var(--space-1) 0;
+}
+/* Blur: プレビュー上の目安線とハンドル */
+.blur-guides {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1.5;
+  filter: drop-shadow(0 0 1.5px rgba(0, 0, 0, 0.9));
+}
+.blur-guides .dashed {
+  stroke-dasharray: 6 5;
+  opacity: 0.8;
+}
+.blur-handle {
+  fill: rgba(255, 255, 255, 0.18);
+  stroke: #fff;
+  stroke-width: 2;
+  cursor: grab;
+  filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.9));
+  touch-action: none;
+}
+.blur-handle:active {
+  cursor: grabbing;
+}
+.center-handle path {
+  fill: none;
+}
+.one-to-one {
+  min-width: var(--standard-row-height);
+  font-size: var(--font-label);
+}
+.tk-icon-button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--text) 28%, transparent);
+}
+/* Blur: 範囲の縁（ドラッグで広さ・ぼけ始めの幅を変える）。見えない太い線で、つかみやすくする */
+.edge-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 18px;
+  pointer-events: stroke;
+  cursor: nwse-resize;
+  touch-action: none;
+}
+.edge-hit:hover,
+.edge-hit:active {
+  stroke: rgba(255, 255, 255, 0.16);
+}
+/* Colors: 関連色の大きなブロックは、クリックでスウォッチに登録できる */
+button.color-block {
+  display: block;
+  justify-self: stretch;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+button.color-block:hover {
+  filter: brightness(1.12);
+}
+button.color-block:active {
+  filter: brightness(0.92);
+}
+/* ------------------------------------------------ Gradient */
+.dock-header {
+  justify-content: space-between;
+  padding-block: var(--space-1);
+}
+.variants {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--dock-pad);
+  list-style: none;
+}
+.variant {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 150ms ease, filter 150ms ease;
+}
+.variant canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.variant:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.08);
+}
+.variant:active {
+  transform: scale(0.98);
+}
+.card-row.button-row.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+/* Metamorph の案: 形の色が見えるように、プレビューの背景（黒／白）に合わせた地に置く */
+.metamorph-variant {
+  aspect-ratio: 1;
+  padding: var(--space-3);
+  background: #1c1c1c;
+}
+[data-preview-mode="light"] .metamorph-variant {
+  background: #fff;
+}
+.metamorph-variant svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+@media (max-width: 1100px) {
+  .variants {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .variant {
+    transition: none;
+  }
+}
+/* ------------------------------------------------ Colors: 画像から抽出 */
+.extract-image {
+  margin-inline: var(--gutter);
+  line-height: 0;
+  cursor: crosshair;
+}
+.extract-image canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-control);
+}
+.share-bar {
+  display: flex;
+  height: var(--space-3);
+  margin-inline: var(--gutter);
+  overflow: hidden;
+  border-radius: var(--radius-control);
+}
+.share-bar > span {
+  flex-basis: 0;
+  min-width: 2px;
+}
+
+/* 3D の読み込み中（プレビューに重ねる）。すぐ読み込めたときは、ちらつかないよう、少し遅れて出る */
+.stage-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--bg, #000) 55%, transparent);
+  animation: stage-loading-in 200ms ease 250ms both;
+}
+.stage-loading-card {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4) calc(var(--space-4) * 1.5);
+  border-radius: var(--radius-control);
+  background: var(--raised);
+  color: var(--text);
+  font-size: var(--font-label);
+}
+.stage-loading-spinner {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, transparent 0 20%, var(--text) 20% 100%);
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+  animation: stage-loading-spin 900ms linear infinite;
+}
+@keyframes stage-loading-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes stage-loading-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage-loading,
+  .stage-loading-spinner {
+    animation: none;
+  }
+}
