@@ -94,6 +94,8 @@ function distance(circles: Circle[], x: number, y: number, k: number): number {
 }
 
 const RAYS = 360;
+/** ならすときの、輪郭の点の数 */
+const SAMPLES = 240;
 
 /** 中心から放射状に調べた、いちばん外側の輪郭。放射状なので、線が交差することはない。 */
 function outline(circles: Circle[], k: number): Point[] {
@@ -141,17 +143,46 @@ function resample(points: Point[], count: number): Point[] {
 /** [始点, 制御点1, 制御点2, 終点] */
 export type Segment = [Point, Point, Point, Point];
 
-/** 点を通る閉じた曲線（Catmull-Rom を 3 次ベジェにしたもの）。 */
+/**
+ * 閉じた折れ線を、ガウス分布の重みで、周りの点と平均する（`sigma` は点の数）。
+ * こぶのつなぎ目の小さな波打ちや、角をならす。
+ */
+function soften(points: Point[], sigma: number): Point[] {
+  const radius = Math.ceil(sigma * 3);
+  const weights = Array.from({ length: radius * 2 + 1 }, (_, i) => Math.exp(-((i - radius) ** 2) / (2 * sigma * sigma)));
+  const total = weights.reduce((sum, weight) => sum + weight, 0);
+  const n = points.length;
+  return points.map((_, i) => {
+    let x = 0, y = 0;
+    weights.forEach((weight, j) => {
+      const [px, py] = points[(i + j - radius + n) % n];
+      x += px * weight;
+      y += py * weight;
+    });
+    return [x / total, y / total];
+  });
+}
+
+/**
+ * 点を通る閉じた曲線（周期 3 次スプラインを 3 次ベジェにしたもの）。
+ * 点の前後で、接線だけでなく曲率もつながる。
+ */
 function curves(points: Point[]): Segment[] {
-  const at = (i: number) => points[(i + points.length) % points.length];
-  return points.map((p1, i) => {
-    const p0 = at(i - 1), p2 = at(i + 1), p3 = at(i + 2);
-    return [
-      p1,
-      [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6],
-      [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6],
-      p2,
-    ];
+  const n = points.length;
+  const at = <T>(list: T[], i: number) => list[(i + n) % n];
+  // 各点の接線 D は D[i-1] + 4 D[i] + D[i+1] = 3 (P[i+1] - P[i-1]) の解。繰り返すと、すぐに収束する。
+  const tangents = points.map((): Point => [0, 0]);
+  for (let pass = 0; pass < 32; pass++) {
+    for (let i = 0; i < n; i++) {
+      for (const axis of [0, 1]) {
+        tangents[i][axis] = (3 * (at(points, i + 1)[axis] - at(points, i - 1)[axis])
+          - at(tangents, i - 1)[axis] - at(tangents, i + 1)[axis]) / 4;
+      }
+    }
+  }
+  return points.map((p, i) => {
+    const q = at(points, i + 1), d = tangents[i], e = at(tangents, i + 1);
+    return [p, [p[0] + d[0] / 3, p[1] + d[1] / 3], [q[0] - e[0] / 3, q[1] - e[1] / 3], q];
   });
 }
 
@@ -187,7 +218,10 @@ export function metamorphShape(settings: MetamorphSettings): MetamorphShape {
   const stretch = 1 + settings.stretch / 100 * 0.6;
   const angle = rng() * Math.PI + settings.rotation * Math.PI / 180;
   const cos = Math.cos(angle), sin = Math.sin(angle);
-  const anchors = resample(outline(circles, k), 20 + settings.lobes * 3)
+  // ならす幅（輪郭の長さに対する割合）。なめらかさに合わせて広げる。
+  const softness = 0.018 + settings.smooth / 100 * 0.01;
+  const contour = soften(resample(outline(circles, k), SAMPLES), SAMPLES * softness);
+  const anchors = resample(contour, 16 + settings.lobes * 2)
     .map(([x, y]): Point => [x * stretch * cos - y * sin, x * stretch * sin + y * cos]);
   const raw = curves(anchors);
   const box = bounds(raw);
